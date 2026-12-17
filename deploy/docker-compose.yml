@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pns-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pns
+      POSTGRES_USER: pns
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pns_pgdata:/var/lib/postgresql/data
+      - ../migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pns -d pns"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  controller:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.controller
+    container_name: pns-controller
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://pns:${POSTGRES_PASSWORD}@postgres:5432/pns?sslmode=disable
+      PNS_LISTEN_ADDR: ":8080"
+      PNS_SESSION_SECRET: ${PNS_SESSION_SECRET:?Set PNS_SESSION_SECRET (32+ chars)}
+      PNS_ADMIN_PASSWORD: ${PNS_ADMIN_PASSWORD:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: pns-nginx
+    restart: unless-stopped
+    depends_on:
+      - controller
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/pns.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+
+volumes:
+  pns_pgdata:

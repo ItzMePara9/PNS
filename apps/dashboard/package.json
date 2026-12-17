@@ -1,0 +1,10 @@
+{
+  "name": "@pns/dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite --port 3000 --host 0.0.0.0 ../..",
+    "build": "vite build ../..",
+    "lint": "tsc -p ../../tsconfig.json --noEmit"
+  }
+}

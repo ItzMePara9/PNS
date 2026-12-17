@@ -1,0 +1,6 @@
+{
+  "name": "PNS — Para Network Service",
+  "description": "Self-hosted port forwarding and reverse WireGuard tunneling platform. Connect Anything. From Anywhere.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

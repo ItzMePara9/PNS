@@ -1,0 +1,26 @@
+# Stage 1: Build React Dashboard
+FROM node:22-alpine AS ui-builder
+WORKDIR /app
+COPY package.json ./
+RUN npm install --no-audit --no-fund
+COPY index.html tsconfig.json vite.config.ts ./
+COPY src ./src
+RUN npm run build
+
+# Stage 2: Build Go Controller
+FROM golang:1.23-alpine AS go-builder
+WORKDIR /src
+COPY go.mod ./
+COPY cmd ./cmd
+COPY internal ./internal
+RUN CGO_ENABLED=0 go build -ldflags="-s -w -X main.Version=1.0.0" -o /out/pns-controller ./cmd/controller
+
+# Stage 3: Minimal Runtime
+FROM alpine:3.20
+RUN apk add --no-cache ca-certificates tzdata
+WORKDIR /app
+COPY --from=go-builder /out/pns-controller /usr/local/bin/pns-controller
+COPY --from=ui-builder /app/dist ./dist
+EXPOSE 8080
+USER nobody
+ENTRYPOINT ["/usr/local/bin/pns-controller"]
