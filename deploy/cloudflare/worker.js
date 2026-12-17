@@ -14,11 +14,10 @@ export default {async fetch(request,env){
  }
  if(releasePattern.test(path)){
    if(request.method!=='GET'&&!head)return reply('Method not allowed\n',405);
-   if(!env.RELEASES)return reply('No PNS release has been published.\n',503);
-   const key=path.slice(1);
-   const object=head?await env.RELEASES.head(key):await env.RELEASES.get(key);
-   if(!object)return reply('Release not published.\n',503);
-   return new Response(head?null:object.body,{headers:{...headers,'Content-Type':path.endsWith('.sha256')?'text/plain; charset=utf-8':'application/gzip','Content-Length':String(object.size),'ETag':object.httpEtag}});
+   if(!env.ASSETS)return reply('No PNS release has been published.\n',503);
+   const asset=await env.ASSETS.fetch(request);
+   if(asset.status===404)return reply('Release not published.\n',503);
+   return asset;
  }
  if(path.startsWith('/releases/'))return reply('Not found\n',404);
  if(env.CONTROLLER_ORIGIN){
@@ -27,7 +26,7 @@ export default {async fetch(request,env){
    const target=new URL(origin);target.pathname=url.pathname;target.search=url.search;
    return fetch(new Request(target,request),{redirect:'manual'});
  }
- if(path==='/distribution/status')return reply(JSON.stringify({service:'PNS distribution',version:'1.0.0',releaseStorageConfigured:!!env.RELEASES,controllerConfigured:!!env.CONTROLLER_ORIGIN}),200,'application/json',head);
- if(path==='/')return reply('PNS — Para Network Service\nInstaller: https://pns.vortexnodes.site/install.sh\nRelease publication and controller origin are pending.\n',200,'text/plain; charset=utf-8',head);
+ if(path==='/distribution/status')return reply(JSON.stringify({service:'PNS distribution',version:'1.0.0',releaseStorageConfigured:!!env.ASSETS,storage:'workers-static-assets',controllerConfigured:!!env.CONTROLLER_ORIGIN}),200,'application/json',head);
+ if(path==='/')return reply('PNS — Para Network Service\nInstaller: https://pns.vortexnodes.site/install.sh\nFree Workers Static Assets distribution. Release publication and controller origin are pending.\n',200,'text/plain; charset=utf-8',head);
  return reply('PNS controller is not configured.\n',503);
 }};
